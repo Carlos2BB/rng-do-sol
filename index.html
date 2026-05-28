@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sol's RNG 3D Showcase</title>
+    <title>Sol's RNG 3D - Edição Inventário & Roleta</title>
     <style>
         body {
             margin: 0;
@@ -11,18 +11,23 @@
             overflow: hidden;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             user-select: none;
+            background-color: #000;
         }
         #canvas-container {
             width: 100vw;
             height: 100vh;
+            position: absolute;
+            z-index: 1;
         }
-        /* Interface Principal */
+        
+        /* INTERFACE PRINCIPAL */
         #ui {
             position: absolute;
             top: 20px;
             left: 20px;
             color: white;
             text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            z-index: 10;
             pointer-events: none;
         }
         #aura-display {
@@ -32,124 +37,240 @@
             transition: all 0.3s;
         }
         #stats {
-            font-size: 18px;
-            background: rgba(0,0,0,0.5);
-            padding: 10px;
+            font-size: 16px;
+            background: rgba(0,0,0,0.6);
+            padding: 12px;
             border-radius: 8px;
             backdrop-filter: blur(5px);
             border: 1px solid rgba(255,255,255,0.1);
             pointer-events: auto;
         }
-        /* Botões de Ação */
+
+        /* BOTÃO DE GIRAR */
         #controls {
             position: absolute;
             bottom: 30px;
             left: 50%;
             transform: translateX(-50%);
-            display: flex;
-            gap: 15px;
+            z-index: 10;
         }
-        .btn {
-            background: linear-gradient(135deg, #6e8efb, #a777e3);
-            border: none;
+        .btn-roll {
+            background: linear-gradient(135deg, #ff007f, #7f00ff);
+            border: 2px solid rgba(255,255,255,0.4);
             color: white;
-            padding: 15px 35px;
-            font-size: 20px;
+            padding: 18px 50px;
+            font-size: 24px;
             font-weight: bold;
             border-radius: 50px;
             cursor: pointer;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            box-shadow: 0 0 20px rgba(255, 0, 127, 0.5);
             transition: all 0.2s;
             text-transform: uppercase;
+            letter-spacing: 1px;
         }
-        .btn:hover {
-            transform: scale(1.05) translateY(-2px);
-            box-shadow: 0 8px 20px rgba(110, 142, 251, 0.5);
+        .btn-roll:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(127, 0, 255, 0.8);
         }
-        .btn:active {
-            transform: scale(0.98);
+        .btn-roll:disabled {
+            background: #555;
+            box-shadow: none;
+            cursor: not-allowed;
         }
-        /* Painel de Inventário e Crafting */
-        #right-panel {
+
+        /* PAINÉIS LATERAIS (ABAS) */
+        .side-panel {
             position: absolute;
             top: 20px;
-            right: 20px;
-            width: 280px;
-            background: rgba(0, 0, 0, 0.65);
-            backdrop-filter: blur(10px);
+            width: 300px;
+            max-height: 85vh;
+            background: rgba(10, 10, 10, 0.75);
+            backdrop-filter: blur(12px);
             border: 2px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
+            border-radius: 16px;
             color: white;
             padding: 15px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
         }
+        #left-panel { left: 20px; top: 180px; } /* Abaixo do Status */
+        #right-panel { right: 20px; }
+
         .panel-title {
             font-size: 18px;
             font-weight: bold;
             text-align: center;
             margin-bottom: 12px;
-            border-bottom: 1px solid rgba(255,255,255,0.2);
+            border-bottom: 2px solid rgba(255,255,255,0.1);
             padding-bottom: 5px;
             color: #f1c40f;
         }
         .item-count {
             display: flex;
             justify-content: space-between;
+            align-items: center;
             margin-bottom: 8px;
-            font-size: 15px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.05);
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        .potion-use-btn {
+            background: #27ae60;
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
         }
         .craft-btn {
             width: 100%;
             background: linear-gradient(135deg, #e67e22, #f39c12);
             border: none;
             color: white;
-            padding: 10px;
+            padding: 12px;
             font-weight: bold;
-            border-radius: 6px;
+            border-radius: 8px;
             cursor: pointer;
-            margin-top: 10px;
+            margin-top: 5px;
             transition: 0.2s;
         }
-        .craft-btn:hover {
-            filter: brightness(1.1);
+
+        /* LISTA DE AURAS NO INVENTÁRIO */
+        .aura-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 6px;
+            border-left: 4px solid #fff;
         }
-        /* Avisos na Tela */
-        #notification {
+        .aura-item-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .aura-btn {
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-equip { background: #2980b9; }
+        .btn-delete { background: #c0392b; }
+
+        /* SISTEMA VISUAL DA ROLETA */
+        #roulette-container {
             position: absolute;
             top: 15%;
             left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 40px;
-            font-weight: bold;
-            text-align: center;
-            text-shadow: 0 0 10px rgba(0,0,0,1), 0 0 20px currentColor;
-            opacity: 0;
-            transition: opacity 0.3s, transform 0.3s;
-            pointer-events: none;
-            z-index: 10;
+            transform: translateX(-50%);
+            width: 500px;
+            height: 100px;
+            background: rgba(0, 0, 0, 0.85);
+            border: 3px solid #f1c40f;
+            border-radius: 12px;
+            overflow: hidden;
+            display: none;
+            z-index: 20;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
         }
+        #roulette-line {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            background: #ff3333;
+            z-index: 25;
+            box-shadow: 0 0 10px #ff3333;
+        }
+        #roulette-track {
+            display: flex;
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            transition: transform 3.5s cubic-bezier(0.1, 0.8, 0.1, 1);
+            will-change: transform;
+        }
+        .roulette-slot {
+            width: 120px;
+            height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 13px;
+            text-align: center;
+            border-right: 1px solid rgba(255,255,255,0.1);
+            box-sizing: border-box;
+            background: #1a1a1a;
+        }
+
+        /* POPUP DE RECOMPENSA (ADICIONAR OU EXCLUIR) */
+        #reward-popup {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: rgba(15, 15, 15, 0.95);
+            border: 4px solid currentColor;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            color: white;
+            display: none;
+            z-index: 30;
+            box-shadow: 0 0 50px rgba(0,0,0,0.9);
+            width: 360px;
+            transition: all 0.3s ease;
+        }
+        #reward-title { font-size: 36px; font-weight: bold; margin-bottom: 10px; }
+        #reward-rarity { font-size: 20px; margin-bottom: 25px; color: #bdc3c7; }
+        .popup-choice-btns { display: flex; justify-content: center; gap: 20px; }
+        .popup-btn {
+            padding: 12px 25px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .popup-btn:hover { transform: scale(1.05); }
+        #btn-keep-aura { background: #2ecc71; color: white; }
+        #btn-discard-aura { background: #e74c3c; color: white; }
+
+        /* OUTROS ELEMENTOS */
         #chat-feed {
             position: absolute;
             bottom: 20px;
             left: 20px;
             width: 320px;
             height: 140px;
-            background: rgba(0,0,0,0.4);
-            border-radius: 6px;
-            padding: 8px;
+            background: rgba(0,0,0,0.5);
+            border-radius: 8px;
+            padding: 10px;
             overflow-y: hidden;
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
             pointer-events: none;
             font-size: 13px;
+            z-index: 10;
         }
-        .chat-line {
-            margin: 2px 0;
-            animation: fadeIn 0.2s ease;
-        }
-        @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+        .chat-line { margin: 2px 0; animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; } }
     </style>
-    <!-- Importando Three.js e dependências -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 </head>
@@ -158,7 +279,7 @@
     <div id="canvas-container"></div>
 
     <div id="ui">
-        <div id="aura-display">AURA: Nenhuma</div>
+        <div id="aura-display">AURA ATIVA: Nenhuma</div>
         <div id="stats">
             <div>Giros Totais: <span id="stat-rolls">0</span></div>
             <div>Multiplicador Sorte: <span id="stat-luck">1.0</span>x</div>
@@ -166,80 +287,93 @@
         </div>
     </div>
 
-    <div id="notification"></div>
+    <div id="roulette-container">
+        <div id="roulette-line"></div>
+        <div id="roulette-track"></div>
+    </div>
 
-    <div id="chat-feed"></div>
+    <div id="reward-popup">
+        <div style="font-size: 14px; text-transform: uppercase; letter-spacing: 2px; color: #f1c40f;">Você Conseguiu!</div>
+        <div id="reward-title">NOME DA AURA</div>
+        <div id="reward-rarity">1 em 10</div>
+        <div class="popup-choice-btns">
+            <button class="popup-btn" id="btn-keep-aura">EQUIPAR/COLECIONAR</button>
+            <button class="popup-btn" id="btn-discard-aura">EXCLUIR</button>
+        </div>
+    </div>
 
-    <div id="right-panel">
+    <div class="side-panel" id="left-panel">
+        <div class="panel-title">Minhas Auras</div>
+        <div id="aura-inventory-list" style="flex-grow: 1; overflow-y: auto;">
+            </div>
+    </div>
+
+    <div class="side-panel" id="right-panel">
         <div class="panel-title">Inventário de Itens</div>
-        <div class="item-count"><span>Poção de Sorte:</span> <span id="inv-luck">0</span></div>
-        <div class="item-count"><span>Poção de Velocidade:</span> <span id="inv-speed">0</span></div>
-        <div class="item-count"><span>Poção Celestial:</span> <span id="inv-celestial">0</span></div>
-        <div class="item-count"><span>Auras 1/100 guardadas:</span> <span id="inv-aura100">0</span></div>
+        <div class="item-count">
+            <span>Poção de Sorte (+50%):</span> 
+            <button class="potion-use-btn" onclick="usePotion('luck')">USAR (<span id="inv-luck">0</span>)</button>
+        </div>
+        <div class="item-count">
+            <span>Poção de Velocidade (+25%):</span> 
+            <button class="potion-use-btn" onclick="usePotion('speed')">USAR (<span id="inv-speed">0</span>)</button>
+        </div>
+        <div class="item-count">
+            <span>Poção Celestial (+125k):</span> 
+            <button class="potion-use-btn" onclick="usePotion('celestial')">USAR (<span id="inv-celestial">0</span>)</button>
+        </div>
+        <div class="item-count"><span>Auras 1/100 Guardadas:</span> <span id="inv-aura100">0</span></div>
         
         <div class="panel-title" style="margin-top:15px;">Crafting Celestial</div>
-        <div style="font-size: 11px; color: #bdc3c7; margin-bottom: 5px; text-align: center;">
+        <div style="font-size: 11px; color: #bdc3c7; margin-bottom: 8px; text-align: center;">
             Requer: 50 Sorte, 20 Velocidade, 2 Auras (1/100)
         </div>
         <button class="craft-btn" onclick="craftCelestial()">CRAFTAR CELESTIAL</button>
     </div>
 
     <div id="controls">
-        <button class="btn" id="roll-btn" onclick="roll()">GIRAR (RNG)</button>
+        <button class="btn-roll" id="roll-btn" onclick="startRollProcess()">GIRAR</button>
     </div>
 
+    <div id="chat-feed"></div>
+
     <script>
-        // --- CONFIGURAÇÃO DAS AURAS ---
+        // --- CONFIGURAÇÃO EXPANDIDA DAS AURAS COM ESTILOS ÚNICOS ---
         const AURAS = [
-            { name: "Comum", rarity: 10, color: 0xffffff, size: 1.2 },
-            { name: "Incomum", rarity: 100, color: 0x2ecc71, size: 1.5 },
-            { name: "Raro", rarity: 1000, color: 0x3498db, size: 1.8 },
-            { name: "Épico", rarity: 10000, color: 0x9b59b6, size: 2.2 },
-            { name: "Lendário", rarity: 100000, color: 0xf1c40f, size: 2.6 },
-            { name: "Mítico", rarity: 1000000, color: 0xe74c3c, size: 3.2 },
-            { name: "Divino", rarity: 10000000, color: 0x1abc9c, size: 4.0 },
-            { name: "Celestial", rarity: 100000000, color: 0x00ffff, size: 5.0 },
-            { name: "Singularidade", rarity: 1000000000, color: 0xff00ff, size: 6.5 },
-            { name: "Infinito", rarity: 10000000000, color: 0xff3333, size: 8.0 }
+            { id: 0, name: "Comum", rarity: 10, color: "#ffffff", hex: 0xffffff, size: 1.2, type: "ring" },
+            { id: 1, name: "Incomum", rarity: 100, color: "#2ecc71", hex: 0x2ecc71, size: 1.4, type: "ring" },
+            { id: 2, name: "Raro", rarity: 1000, color: "#3498db", hex: 0x3498db, size: 1.7, type: "double-ring" },
+            { id: 3, name: "Épico", rarity: 10000, color: "#9b59b6", hex: 0x9b59b6, size: 2.0, type: "double-ring" },
+            { id: 4, name: "Lendário", rarity: 100000, color: "#f1c40f", hex: 0xf1c40f, size: 2.4, type: "sphere" },
+            { id: 5, name: "Mítico", rarity: 1000000, color: "#e74c3c", hex: 0xe74c3c, size: 2.8, type: "sphere" },
+            { id: 6, name: "Divino", rarity: 10000000, color: "#1abc9c", hex: 0x1abc9c, size: 3.3, type: "star" },
+            { id: 7, name: "Celestial", rarity: 100000000, color: "#00ffff", hex: 0x00ffff, size: 4.0, type: "star" },
+            { id: 8, name: "Singularidade", rarity: 1000000000, color: "#ff00ff", hex: 0xff00ff, size: 5.0, type: "cosmic" },
+            { id: 9, name: "Infinito", rarity: 10000000000, color: "#ff3333", hex: 0xff3333, size: 6.5, type: "cosmic" }
         ];
 
-        // --- SISTEMA E ESTADOS ---
-        let playerStats = {
-            rolls: 0,
-            luckBuff: 1.0,
-            speedBuff: 1.0,
-            celestialActive: false
-        };
-
-        let inventory = {
-            luckPotions: 0,
-            speedPotions: 0,
-            celestialPotions: 0,
-            auras100: 0
-        };
-
+        let playerStats = { rolls: 0, luckBuff: 1.0, speedBuff: 1.0, celestialActive: false };
+        let inventory = { luckPotions: 0, speedPotions: 0, celestialPotions: 0, auras100: 0 };
+        let savedAuras = []; // Lista de auras guardadas no inventário do jogador
+        let equippedAuraId = null; 
         let isRolling = false;
-        let activeAuraMesh = null;
+        let pendingAura = null; // Guardando a aura sorteada enquanto escolhe
 
-        // --- CONTROLES DE MOVIMENTAÇÃO ---
-        let keys = { w: false, a: false, s: false, d: false };
+        // Tecla H (Atalho Cheat)
         window.addEventListener('keydown', (e) => { 
-            let k = e.key.toLowerCase();
-            if(k in keys) keys[k] = true;
-            
-            // Cheat/Atalho da Tecla H
-            if(k === 'h') {
+            if(e.key.toLowerCase() === 'h') {
                 inventory.celestialPotions++;
-                addChat("Tecla H pressionada! +1 Poção Celestial adicionada.", "#f1c40f");
+                addChat("Cheat Ativado: +1 Poção Celestial adicionada!", "#f1c40f");
                 updateUI();
             }
         });
-        window.addEventListener('keyup', (e) => { 
-            let k = e.key.toLowerCase();
-            if(k in keys) keys[k] = false;
-        });
 
-        // --- THREE.JS SETUP ---
+        // --- CONTROLES DE MOVIMENTO WASD ---
+        let keys = { w: false, a: false, s: false, d: false };
+        window.addEventListener('keydown', (e) => { let k = e.key.toLowerCase(); if(k in keys) keys[k] = true; });
+        window.addEventListener('keyup', (e) => { let k = e.key.toLowerCase(); if(k in keys) keys[k] = false; });
+
+        // --- CONFIGURAÇÃO DO CENÁRIO GRAPHICO THREE.JS ---
         const container = document.getElementById('canvas-container');
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0xa0b0ff);
@@ -255,193 +389,269 @@
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
-        controls.maxPolarAngle = Math.PI / 2 - 0.05; // Não passa do chão
-        controls.minDistance = 5;
-        controls.maxDistance = 25;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05;
+        controls.minDistance = 6;
+        controls.maxDistance = 22;
 
-        // --- ILUMINAÇÃO ---
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
         scene.add(ambientLight);
-
         const sunLight = new THREE.DirectionalLight(0xfffaed, 0.8);
         sunLight.castShadow = true;
         sunLight.shadow.mapSize.width = 2048;
         sunLight.shadow.mapSize.height = 2048;
-        sunLight.shadow.camera.near = 0.5;
-        sunLight.shadow.camera.far = 150;
         let d = 40;
-        sunLight.shadow.camera.left = -d;
-        sunLight.shadow.camera.right = d;
-        sunLight.shadow.camera.top = d;
-        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
         scene.add(sunLight);
 
-        // --- CONSTRUÇÃO DO MAPA (RELEVO E TEXTURAS PROVINDAS DE SHADERS) ---
-        // Criando solo com relevo ondulado real
-        const floorGeo = new THREE.PlaneGeometry(120, 120, 64, 64);
+        // Terreno Ondulado Complexo
+        const floorGeo = new THREE.PlaneGeometry(140, 140, 64, 64);
         floorGeo.rotateX(-Math.PI / 2);
-        
-        // Manipulando vértices para criar elevações e montanhas nas bordas
         const pos = floorGeo.attributes.position;
         for (let i = 0; i < pos.count; i++) {
-            let x = pos.getX(i);
-            let z = pos.getZ(i);
-            // Eleva as bordas externas e cria pequenos relevos no centro
-            let distFromCenter = Math.sqrt(x*x + z*z);
-            let height = Math.sin(x * 0.1) * Math.cos(z * 0.1) * 0.5;
-            if(distFromCenter > 30) {
-                height += (distFromCenter - 30) * 0.4; // Montanhas externas
-            }
+            let x = pos.getX(i); let z = pos.getZ(i);
+            let dist = Math.sqrt(x*x + z*z);
+            let height = Math.sin(x * 0.15) * Math.cos(z * 0.15) * 0.6;
+            if(dist > 32) height += (dist - 32) * 0.5;
             pos.setY(i, height);
         }
         floorGeo.computeVertexNormals();
-
-        // Textura procedural rica em cores para a grama
-        const floorMat = new THREE.MeshStandardMaterial({
-            color: 0x27ae60,
-            roughness: 0.9,
-            metalness: 0.1,
-            flatShading: true
-        });
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x27ae60, roughness: 0.9, flatShading: true });
         const floor = new THREE.Mesh(floorGeo, floorMat);
         floor.receiveShadow = true;
         scene.add(floor);
 
-        // --- ELEMENTOS DO MAPA (ÁRVORES E ARBUSTOS CORES VIBRANTES) ---
-        const spawnObject = (type, x, z) => {
+        function getTerrainHeight(x, z) {
+            let dist = Math.sqrt(x*x + z*z);
+            let height = Math.sin(x * 0.15) * Math.cos(z * 0.15) * 0.6;
+            if(dist > 32) height += (dist - 32) * 0.5;
+            return height;
+        }
+
+        // Elementos de Cenário
+        for(let i=0; i<40; i++){
+            let angle = Math.random() * Math.PI * 2;
+            let radius = 12 + Math.random() * 25;
+            let x = Math.cos(angle) * radius; let z = Math.sin(angle) * radius;
             const group = new THREE.Group();
-            if(type === 'tree') {
-                // Tronco
-                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 3, 5), new THREE.MeshStandardMaterial({color: 0x5c4033, roughness: 0.9}));
-                trunk.position.y = 1.5;
-                trunk.castShadow = true;
-                group.add(trunk);
-                // Folhas estilizadas e vibrantes
-                const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(1.5, 1), new THREE.MeshStandardMaterial({color: 0x2ecc71, roughness: 0.6, flatShading: true}));
-                leaves.position.y = 3.5;
-                leaves.castShadow = true;
-                group.add(leaves);
-            } else {
-                // Arbusto
-                const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 1), new THREE.MeshStandardMaterial({color: 0x1abc9c, roughness: 0.6, flatShading: true}));
-                bush.position.y = 0.4;
-                bush.castShadow = true;
-                group.add(bush);
+            if(Math.random() > 0.3) { // Árvore
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 3, 5), new THREE.MeshStandardMaterial({color: 0x5c4033}));
+                trunk.position.y = 1.5; trunk.castShadow = true; group.add(trunk);
+                const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 1), new THREE.MeshStandardMaterial({color: 0x2ecc71, flatShading:true}));
+                leaves.position.y = 3.3; leaves.castShadow = true; group.add(leaves);
+            } else { // Arbusto
+                const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6, 1), new THREE.MeshStandardMaterial({color: 0x1abc9c, flatShading:true}));
+                bush.position.y = 0.3; bush.castShadow = true; group.add(bush);
             }
             group.position.set(x, getTerrainHeight(x, z), z);
             scene.add(group);
         }
 
-        // Espalhar vegetação decorativa pelas áreas planas internas
-        for(let i=0; i<35; i++){
-            let angle = Math.random() * Math.PI * 2;
-            let radius = 12 + Math.random() * 20;
-            let x = Math.cos(angle) * radius;
-            let z = Math.sin(angle) * radius;
-            spawnObject(Math.random() > 0.4 ? 'tree' : 'bush', x, z);
-        }
-
-        function getTerrainHeight(x, z) {
-            let distFromCenter = Math.sqrt(x*x + z*z);
-            let height = Math.sin(x * 0.1) * Math.cos(z * 0.1) * 0.5;
-            if(distFromCenter > 30) height += (distFromCenter - 30) * 0.4;
-            return height;
-        }
-
-        // --- PERSONAGEM ESTILO ROBLOX (TERCEIRA PESSOA) ---
+        // --- AVATAR ESTILO ROBLOX ---
         const playerGroup = new THREE.Group();
-        playerGroup.position.set(0, 0, 0);
         scene.add(playerGroup);
+        const pMat = new THREE.MeshStandardMaterial({ color: 0x3498db });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdf00 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
 
-        const pMat = new THREE.MeshStandardMaterial({ color: 0x3498db, roughness: 0.5 });
-        const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdf00, roughness: 0.5 }); // Amarelo clássico
-        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.6), pMat); torso.position.y = 1.4; torso.castShadow = true; playerGroup.add(torso);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), skinMat); head.position.y = 2.4; head.castShadow = true; playerGroup.add(head);
+        const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), skinMat); leftArm.position.set(-0.8, 1.4, 0); leftArm.castShadow = true; playerGroup.add(leftArm);
+        const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), skinMat); rightArm.position.set(0.8, 1.4, 0); rightArm.castShadow = true; playerGroup.add(rightArm);
+        const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), pantsMat); leftLeg.position.set(-0.35, 0.5, 0); leftLeg.castShadow = true; playerGroup.add(leftLeg);
+        const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), pantsMat); rightLeg.position.set(0.35, 0.5, 0); rightLeg.castShadow = true; playerGroup.add(rightLeg);
 
-        // Torso
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.6), pMat);
-        torso.position.y = 1.4;
-        torso.castShadow = true;
-        playerGroup.add(torso);
-
-        // Cabeça
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), skinMat);
-        head.position.y = 2.4;
-        head.castShadow = true;
-        playerGroup.add(head);
-
-        // Braços
-        const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), skinMat);
-        leftArm.position.set(-0.8, 1.4, 0);
-        leftArm.castShadow = true;
-        playerGroup.add(leftArm);
-
-        const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), skinMat);
-        rightArm.position.set(0.8, 1.4, 0);
-        rightArm.castShadow = true;
-        playerGroup.add(rightArm);
-
-        // Pernas
-        const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), pantsMat);
-        leftLeg.position.set(-0.35, 0.5, 0);
-        leftLeg.castShadow = true;
-        playerGroup.add(leftLeg);
-
-        const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), pantsMat);
-        rightLeg.position.set(0.35, 0.5, 0);
-        rightLeg.castShadow = true;
-        playerGroup.add(rightLeg);
-
-        // --- SISTEMA DE SPAWN DE POÇÕES ---
+        // --- SPAWN E CONTROLE DE POÇÕES DO CHÃO ---
         let activePotions = [];
-        const potionColors = { luck: 0x2ecc71, speed: 0xe74c3c };
-
         function spawnPotion(type) {
-            // Gera coordenadas dentro do raio jogável seguro
-            let angle = Math.random() * Math.PI * 2;
-            let radius = Math.random() * 25;
-            let x = Math.cos(angle) * radius;
-            let z = Math.sin(angle) * radius;
+            let angle = Math.random() * Math.PI * 2; let radius = Math.random() * 25;
+            let x = Math.cos(angle) * radius; let z = Math.sin(angle) * radius;
             let y = getTerrainHeight(x, z) + 0.5;
+            let color = type === 'luck' ? 0x2ecc71 : 0xe74c3c;
 
             const potGroup = new THREE.Group();
             potGroup.position.set(x, y, z);
-
-            // Modelo da poção (Frasco + Tampa)
-            const flask = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 0.7, 6), new THREE.MeshStandardMaterial({
-                color: potionColors[type],
-                emissive: potionColors[type],
-                emissiveIntensity: 0.4,
-                transparent: true,
-                opacity: 0.9
-            }));
-            flask.castShadow = true;
-            potGroup.add(flask);
-
-            const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.15, 4), new THREE.MeshStandardMaterial({color: 0x855e42}));
-            cork.position.y = 0.4;
-            potGroup.add(cork);
-
-            // Luz própria sutil
-            const pLight = new THREE.PointLight(potionColors[type], 1, 3);
-            pLight.position.y = 0.5;
-            potGroup.add(pLight);
-
+            const flask = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.6, 6), new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.4, transparent:true, opacity:0.9}));
+            flask.castShadow = true; potGroup.add(flask);
             scene.add(potGroup);
             activePotions.push({ mesh: potGroup, type: type, x: x, z: z });
-            
-            addChat(`Uma Poção de ${type === 'luck' ? 'Sorte' : 'Velocidade'} spawnou no mapa!`, "#f39c12");
+        }
+        setInterval(() => spawnPotion('luck'), 60000);
+        setInterval(() => spawnPotion('speed'), 60000);
+        spawnPotion('luck'); spawnPotion('speed'); // Iniciais
+
+        // --- SISTEMA DA ROLETA VISUAL ---
+        function startRollProcess() {
+            if(isRolling) return;
+            isRolling = true;
+            document.getElementById('roll-btn').disabled = true;
+            playerStats.rolls++;
+
+            // Executa o cálculo probabilístico da Aura premiada
+            let currentLuck = playerStats.luckBuff * (playerStats.celestialActive ? 125000 : 1);
+            let rolledAura = AURAS[0]; // Padrão Comum
+            let rollValue = Math.random();
+
+            for(let i = AURAS.length - 1; i >= 0; i--) {
+                let chance = 1 / (AURAS[i].rarity / currentLuck);
+                if(rollValue <= chance) { rolledAura = AURAS[i]; break; }
+            }
+
+            if(playerStats.celestialActive) { playerStats.celestialActive = false; }
+
+            // Cria os blocos visuais da roleta na UI
+            const track = document.getElementById('roulette-track');
+            track.innerHTML = '';
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0px)';
+
+            // Gera 40 itens falsos randômicos + o item vencedor na posição 35
+            let totalSlots = 40;
+            let winningIndex = 35;
+            let slotWidth = 120;
+
+            for(let i=0; i<totalSlots; i++) {
+                let currentSlotAura = (i === winningIndex) ? rolledAura : AURAS[Math.floor(Math.random() * 4)];
+                const slot = document.createElement('div');
+                slot.className = 'roulette-slot';
+                slot.style.borderBottom = `5px solid ${currentSlotAura.color}`;
+                slot.style.color = currentSlotAura.color;
+                slot.innerHTML = `<div>${currentSlotAura.name}</div><div style="font-size:10px;color:#aaa">1/${currentSlotAura.rarity}</div>`;
+                track.appendChild(slot);
+            }
+
+            document.getElementById('roulette-container').style.display = 'block';
+
+            // Forçar reflow para aplicar animação CSS
+            setTimeout(() => {
+                track.style.transition = 'transform 3.5s cubic-bezier(0.1, 0.8, 0.1, 1)';
+                // Deslocamento centralizando a linha vermelha do meio
+                let targetOffset = -(winningIndex * slotWidth) + (500/2) - (slotWidth/2);
+                track.style.transform = `translateX(${targetOffset}px)`;
+            }, 50);
+
+            // Quando a roleta parar de rodar
+            setTimeout(() => {
+                document.getElementById('roulette-container').style.display = 'none';
+                pendingAura = rolledAura;
+                showRewardPopup(rolledAura);
+            }, 3600);
         }
 
-        // Loops de spawns independentes de 1 minuto cada (60000ms)
-        setInterval(() => { spawnPotion('luck'); }, 60000);
-        setInterval(() => { spawnPotion('speed'); }, 60000);
+        // POPUP DE RECOMPENSA CONTROLE
+        function showRewardPopup(aura) {
+            const popup = document.getElementById('reward-popup');
+            document.getElementById('reward-title').innerText = aura.name.toUpperCase();
+            document.getElementById('reward-title').style.color = aura.color;
+            document.getElementById('reward-rarity').innerText = `Raridade Real: 1 em ${aura.rarity.toLocaleString()}`;
+            popup.style.color = aura.color;
+            popup.style.display = 'block';
+        }
 
-        // Forçar spawns iniciais imediatos para testes do jogador
-        spawnPotion('luck');
-        spawnPotion('speed');
+        document.getElementById('btn-keep-aura').onclick = () => {
+            if(pendingAura) {
+                savedAuras.push({...pendingAura, instanceId: Date.now() + Math.random()});
+                if(pendingAura.rarity === 100) inventory.auras100++;
+                addChat(`[Inventário] Adicionado: ${pendingAura.name}`, pendingAura.color);
+                pendingAura = null;
+            }
+            document.getElementById('reward-popup').style.display = 'none';
+            finalizeRollAction();
+        };
 
-        // --- MECÂNICAS DO JOGO DE RNG E LOGICA ---
+        document.getElementById('btn-discard-aura').onclick = () => {
+            if(pendingAura) {
+                addChat(`[Excluído] Você descartou a aura ${pendingAura.name}.`, "#bdc3c7");
+                pendingAura = null;
+            }
+            document.getElementById('reward-popup').style.display = 'none';
+            finalizeRollAction();
+        };
 
+        function finalizeRollAction() {
+            let cooldown = 1000 / playerStats.speedBuff;
+            setTimeout(() => {
+                isRolling = false;
+                document.getElementById('roll-btn').disabled = false;
+            }, cooldown);
+            updateUI();
+        }
+
+        // --- SISTEMA E ATUALIZAÇÃO VISUAL DE AURAS 3D EQUIPADAS ---
+        let activeAuraMesh = null;
+        function equipAura(instanceId) {
+            let target = savedAuras.find(a => a.instanceId === instanceId);
+            if(target) {
+                equippedAuraId = instanceId;
+                document.getElementById('aura-display').innerText = `AURA ATIVA: ${target.name}`;
+                document.getElementById('aura-display').style.color = target.color;
+                createAuraGraphics(target);
+            }
+        }
+
+        function createAuraGraphics(aura) {
+            if(activeAuraMesh) scene.remove(activeAuraMesh);
+            activeAuraMesh = new THREE.Group();
+
+            const mat = new THREE.MeshStandardMaterial({ color: aura.hex, emissive: aura.hex, emissiveIntensity: 1.2, wireframe: true });
+
+            if(aura.type === "ring" || aura.type === "double-ring") {
+                let r1 = new THREE.Mesh(new THREE.TorusGeometry(aura.size, 0.06, 6, 20), mat);
+                r1.rotation.x = Math.PI/2; activeAuraMesh.add(r1);
+                if(aura.type === "double-ring") {
+                    let r2 = new THREE.Mesh(new THREE.TorusGeometry(aura.size * 0.8, 0.05, 6, 20), mat);
+                    r2.rotation.y = Math.PI/4; activeAuraMesh.add(r2);
+                }
+            } else if(aura.type === "sphere") {
+                let sph = new THREE.Mesh(new THREE.SphereGeometry(aura.size, 8, 8), mat);
+                activeAuraMesh.add(sph);
+            } else if(aura.type === "star" || aura.type === "cosmic") {
+                let box1 = new THREE.Mesh(new THREE.BoxGeometry(aura.size, aura.size, aura.size), mat);
+                activeAuraMesh.add(box1);
+                let box2 = new THREE.Mesh(new THREE.BoxGeometry(aura.size*0.7, aura.size*0.7, aura.size*0.7), mat);
+                box2.rotation.set(Math.PI/4, Math.PI/4, 0); activeAuraMesh.add(box2);
+            }
+            
+            activeAuraMesh.position.y = 1.3;
+            playerGroup.add(activeAuraMesh);
+        }
+
+        function deleteAuraFromInventory(instanceId) {
+            if(equippedAuraId === instanceId) {
+                if(activeAuraMesh) { scene.remove(activeAuraMesh); activeAuraMesh = null; }
+                document.getElementById('aura-display').innerText = "AURA ATIVA: Nenhuma";
+                document.getElementById('aura-display').style.color = "#fff";
+                equippedAuraId = null;
+            }
+            savedAuras = savedAuras.filter(a => a.instanceId !== instanceId);
+            updateUI();
+        }
+
+        // --- SISTEMAS DE ITENS, EVENTOS E CRAFTING ---
+        function usePotion(type) {
+            if(type === 'luck' && inventory.luckPotions > 0) {
+                inventory.luckPotions--; playerStats.luckBuff += 0.5;
+                addChat("+50% Sorte Permanente Aplicada!", "#2ecc71");
+            } else if(type === 'speed' && inventory.speedPotions > 0) {
+                inventory.speedPotions--; playerStats.speedBuff += 0.25;
+                addChat("+25% Velocidade de Giro Permanente Aplicada!", "#e74c3c");
+            } else if(type === 'celestial' && inventory.celestialPotions > 0 && !playerStats.celestialActive) {
+                inventory.celestialPotions--; playerStats.celestialActive = true;
+                addChat("Poder Celestial Ativo! Próximo Giro terá +125.000 Sorte!", "#00ffff");
+            }
+            updateUI();
+        }
+
+        function craftCelestial() {
+            if(inventory.luckPotions >= 50 && inventory.speedPotions >= 20 && inventory.auras100 >= 2) {
+                inventory.luckPotions -= 50; inventory.speedPotions -= 20; inventory.auras100 -= 2;
+                inventory.celestialPotions++;
+                addChat("Sucesso: 1x Poção Celestial Confeccionada!", "#00ffff");
+                updateUI();
+            } else { alert("Recursos Insuficientes para o Crafting!"); }
+        }
+
+        // --- ATUALIZAÇÃO DA INTERFACE DE USUÁRIO (UI) ---
         function updateUI() {
             document.getElementById('stat-rolls').innerText = playerStats.rolls;
             document.getElementById('stat-luck').innerText = (playerStats.luckBuff * (playerStats.celestialActive ? 125000 : 1)).toFixed(1);
@@ -451,285 +661,100 @@
             document.getElementById('inv-speed').innerText = inventory.speedPotions;
             document.getElementById('inv-celestial').innerText = inventory.celestialPotions;
             document.getElementById('inv-aura100').innerText = inventory.auras100;
+
+            // Renderizar Lista do Inventário de Auras
+            const listContainer = document.getElementById('aura-inventory-list');
+            listContainer.innerHTML = '';
+            
+            savedAuras.forEach(aura => {
+                const row = document.createElement('div');
+                row.className = 'aura-item';
+                row.style.borderLeftColor = aura.color;
+                row.innerHTML = `
+                    <div style="color:${aura.color}">${aura.name}</div>
+                    <div class="aura-item-buttons">
+                        <button class="aura-btn btn-equip" onclick="equipAura(${aura.instanceId})">Equipar</button>
+                        <button class="aura-btn btn-delete" onclick="deleteAuraFromInventory(${aura.instanceId})">Excluir</button>
+                    </div>
+                `;
+                listContainer.appendChild(row);
+            });
         }
 
         function addChat(text, color = "#fff") {
             const feed = document.getElementById('chat-feed');
-            const line = document.createElement('div');
-            line.className = 'chat-line';
-            line.style.color = color;
-            line.innerText = text;
-            feed.appendChild(line);
-            if(feed.childNodes.length > 5) feed.removeChild(feed.childNodes[0]);
+            const line = document.createElement('div'); line.className = 'chat-line'; line.style.color = color; line.innerText = text;
+            feed.appendChild(line); if(feed.childNodes.length > 5) feed.removeChild(feed.childNodes[0]);
         }
 
-        function triggerNotification(text, color) {
-            const notif = document.getElementById('notification');
-            notif.innerText = text;
-            notif.style.color = color;
-            notif.style.opacity = '1';
-            notif.style.transform = 'translate(-50%, -50%) scale(1.1)';
-            
-            setTimeout(() => {
-                notif.style.opacity = '0';
-                notif.style.transform = 'translate(-50%, -50%) scale(1)';
-            }, 2500);
-        }
-
-        // --- CÓDIGO DO GIRO (ROLL) ---
-        function roll() {
-            if(isRolling) return;
-            isRolling = true;
-            
-            // Trava o botão pelo tempo dinâmico baseado no buff de velocidade
-            let rollCooldown = 1000 / playerStats.speedBuff;
-            document.getElementById('roll-btn').disabled = true;
-            setTimeout(() => { 
-                isRolling = false; 
-                document.getElementById('roll-btn').disabled = false;
-            }, rollCooldown);
-
-            playerStats.rolls++;
-
-            // Cálculo da Sorte obtida na rodada
-            let currentLuckMultiplier = playerStats.luckBuff;
-            if(playerStats.celestialActive) {
-                currentLuckMultiplier *= 125000;
-            }
-
-            // Descobrir a aura sorteada com base nas probabilidades reais
-            let rolledAura = null;
-            // Sorteia um número de 1 até o valor máximo do multiplicador inverso
-            let rollValue = Math.random();
-
-            // Percorre de trás para frente (da mais rara para a comum)
-            for(let i = AURAS.length - 1; i >= 0; i--) {
-                let chance = 1 / (AURAS[i].rarity / currentLuckMultiplier);
-                if(rollValue <= chance) {
-                    rolledAura = AURAS[i];
-                    break;
-                }
-            }
-
-            // Consome a poção celestial após o uso no giro atual
-            if(playerStats.celestialActive) {
-                playerStats.celestialActive = false;
-                addChat("O efeito do poder Celestial foi consumido!", "#00ffff");
-            }
-
-            // Se tirou algo acima do comum, atualiza visual e logs
-            if(rolledAura) {
-                document.getElementById('aura-display').innerText = `AURA: ${rolledAura.name} (1/${rolledAura.rarity})`;
-                document.getElementById('aura-display').style.color = '#' + rolledAura.color.toString(16);
-                
-                // Trata a aura 1/100 separadamente para matéria-prima de craft
-                if(rolledAura.rarity === 100) {
-                    inventory.auras100++;
-                }
-
-                // Cria efeito visual 3D ao redor do corpo do avatar
-                applyAuraEffect(rolledAura);
-
-                if(rolledAura.rarity >= 10000) {
-                    triggerNotification(`${rolledAura.name}!\n1 em ${rolledAura.rarity.toLocaleString()}`, '#' + rolledAura.color.toString(16));
-                    addChat(`[GLOBAL] Alguém dropou ${rolledAura.name} (1/${rolledAura.rarity.toLocaleString()})!!`, '#' + rolledAura.color.toString(16));
-                } else {
-                    addChat(`Você conseguiu: ${rolledAura.name} (1/${rolledAura.rarity})`);
-                }
-            } else {
-                document.getElementById('aura-display').innerText = "AURA: Nenhuma";
-                document.getElementById('aura-display').style.color = "#fff";
-                if(activeAuraMesh) { scene.remove(activeAuraMesh); activeAuraMesh = null; }
-            }
-
-            updateUI();
-        }
-
-        // Visual 3D das Auras
-        function applyAuraEffect(aura) {
-            if(activeAuraMesh) scene.remove(activeAuraMesh);
-
-            activeAuraMesh = new THREE.Group();
-            
-            // Anel ou campo energético circular em volta do boneco
-            const geo = new THREE.TorusGeometry(aura.size, 0.08, 8, 24);
-            const mat = new THREE.MeshStandardMaterial({
-                color: aura.color,
-                emissive: aura.color,
-                emissiveIntensity: 1.5,
-                wireframe: true
-            });
-            
-            const ring1 = new THREE.Mesh(geo, mat);
-            ring1.rotation.x = Math.PI/2;
-            activeAuraMesh.add(ring1);
-
-            const ring2 = new THREE.Mesh(geo, mat);
-            ring2.rotation.y = Math.PI/4;
-            activeAuraMesh.add(ring2);
-
-            activeAuraMesh.position.y = 1.4;
-            playerGroup.add(activeAuraMesh);
-        }
-
-        // Métodos de Consumo e Crafting
-        function craftCelestial() {
-            if(inventory.luckPotions >= 50 && inventory.speedPotions >= 20 && inventory.auras100 >= 2) {
-                inventory.luckPotions -= 50;
-                inventory.speedPotions -= 20;
-                inventory.auras100 -= 2;
-                inventory.celestialPotions++;
-                addChat("Sucesso ao craftar: 1x Poção Celestial criada!", "#00ffff");
-                updateUI();
-            } else {
-                alert("Materiais Insuficientes para realizar o Craft!");
-            }
-        }
-
-        // Ativar Poções pelo clique do Inventário
-        document.getElementById('inv-luck').parentElement.onclick = () => {
-            if(inventory.luckPotions > 0) {
-                inventory.luckPotions--;
-                playerStats.luckBuff += 0.5; // +50% de Sorte base cumulativa
-                addChat("Poção de Sorte consumida! +50% Sorte permanente concedida.", "#2ecc71");
-                updateUI();
-            }
-        };
-
-        document.getElementById('inv-speed').parentElement.onclick = () => {
-            if(inventory.speedPotions > 0) {
-                inventory.speedPotions--;
-                playerStats.speedBuff += 0.25; // +25% de Velocidade de giro
-                addChat("Poção de Velocidade consumida! +25% Velocidade permanente.", "#e74c3c");
-                updateUI();
-            }
-        };
-
-        document.getElementById('inv-celestial').parentElement.onclick = () => {
-            if(inventory.celestialPotions > 0 && !playerStats.celestialActive) {
-                inventory.celestialPotions--;
-                playerStats.celestialActive = true;
-                addChat("Poção Celestial Ativada! Próximo giro terá +125.000 de Sorte!!", "#00ffff");
-                updateUI();
-            }
-        };
-
-
-        // --- LOOP DE ANIMAÇÃO PRINCIPAL ---
+        // --- LOOP PRINCIPAL DE RENDERIZAÇÃO ANIMADA ---
         const clock = new THREE.Clock();
-        
         function animate() {
             requestAnimationFrame(animate);
-            
             const delta = clock.getDelta();
             const time = clock.getElapsedTime();
 
-            // 1. Controle do Ciclo de Dia e Noite (5min Dia = 300s, 5min Noite = 300s. Total: 600s)
-            let cycleTime = time % 600; 
-            let isDay = cycleTime < 300;
-            
-            // Transição suave de iluminação e cor do céu
-            if(isDay) {
-                scene.background.setHSL(0.6, 0.8, 0.5 + Math.sin(time*0.02)*0.2);
-                scene.fog.color.setHSL(0.6, 0.8, 0.5 + Math.sin(time*0.02)*0.2);
-                sunLight.intensity = 0.9;
-                ambientLight.intensity = 0.4;
+            // Ciclo Dia/Noite 10 min total (5min cada)
+            let cycleTime = time % 600;
+            if(cycleTime < 300) {
+                scene.background.setHSL(0.6, 0.8, 0.5 + Math.sin(time*0.01)*0.1);
+                scene.fog.color.setHSL(0.6, 0.8, 0.5 + Math.sin(time*0.01)*0.1);
+                sunLight.intensity = 0.8; ambientLight.intensity = 0.4;
             } else {
-                scene.background.setHSL(0.7, 0.9, 0.05);
-                scene.fog.color.setHSL(0.7, 0.9, 0.05);
-                sunLight.intensity = 0.05; // Escuro da noite
-                ambientLight.intensity = 0.15;
+                scene.background.setHSL(0.7, 0.9, 0.05); scene.fog.color.setHSL(0.7, 0.9, 0.05);
+                sunLight.intensity = 0.05; ambientLight.intensity = 0.15;
             }
 
-            // 2. Movimentação Física Terceira Pessoa (WASD)
-            let moveSpeed = 6.0;
-            let moveX = 0;
-            let moveZ = 0;
+            // Movimento Física WASD do Jogador
+            let moveSpeed = 6.0; let mX = 0; let mZ = 0;
+            if (keys.w) mZ -= 1; if (keys.s) mZ += 1; if (keys.a) mX -= 1; if (keys.d) mX += 1;
 
-            if (keys.w) moveZ -= 1;
-            if (keys.s) moveZ += 1;
-            if (keys.a) moveX -= 1;
-            if (keys.d) moveX += 1;
+            if(mX !== 0 || mZ !== 0) {
+                const camDir = new THREE.Vector3(); camera.getWorldDirection(camDir); camDir.y = 0; camDir.normalize();
+                const camRight = new THREE.Vector3().crossVectors(camera.up, camDir).normalize();
+                let moveDir = new THREE.Vector3().addScaledVector(camDir, -mZ).addScaledVector(camRight, mX).normalize();
+                playerGroup.position.addScaledVector(moveDir, moveSpeed * delta);
+                playerGroup.rotation.y = Math.atan2(moveDir.x, moveDir.z);
 
-            if(moveX !== 0 || moveZ !== 0) {
-                // Obtém a direção da câmera para mover o boneco baseado para onde você olha
-                const camDir = new THREE.Vector3();
-                camera.getWorldDirection(camDir);
-                camDir.y = 0;
-                camDir.normalize();
-
-                const camRight = new THREE.Vector3();
-                camRight.crossVectors(camera.up, camDir).normalize();
-
-                let direction = new THREE.Vector3();
-                direction.addScaledVector(camDir, -moveZ);
-                direction.addScaledVector(camRight, moveX);
-                direction.normalize();
-
-                playerGroup.position.addScaledVector(direction, moveSpeed * delta);
-                
-                // Rotaciona o boneco na direção que anda
-                let targetAngle = Math.atan2(direction.x, direction.z);
-                playerGroup.rotation.y = targetAngle;
-
-                // Animação de caminhada simulada nos braços/pernas estilo bloco
-                leftLeg.rotation.x = Math.sin(time * 10) * 0.6;
-                rightLeg.rotation.x = -Math.sin(time * 10) * 0.6;
-                leftArm.rotation.x = -Math.sin(time * 10) * 0.6;
-                rightArm.rotation.x = Math.sin(time * 10) * 0.6;
+                leftLeg.rotation.x = Math.sin(time * 10) * 0.5; rightLeg.rotation.x = -Math.sin(time * 10) * 0.5;
+                leftArm.rotation.x = -Math.sin(time * 10) * 0.5; rightArm.rotation.x = Math.sin(time * 10) * 0.5;
             } else {
-                // Reseta poses parado
-                leftLeg.rotation.x = 0;
-                rightLeg.rotation.x = 0;
-                leftArm.rotation.x = 0;
-                rightArm.rotation.x = 0;
+                leftLeg.rotation.x = leftArm.rotation.x = rightLeg.rotation.x = rightArm.rotation.x = 0;
             }
-
-            // Manter jogador fixado na altura correta do terreno com relevo
             playerGroup.position.y = getTerrainHeight(playerGroup.position.x, playerGroup.position.z);
 
-            // 3. Câmera segue o jogador suavemente (Mecânica do OrbitControls adaptada)
-            controls.target.copy(playerGroup.position).add(new THREE.Vector3(0, 1.5, 0));
+            controls.target.copy(playerGroup.position).add(new THREE.Vector3(0, 1.4, 0));
             controls.update();
 
-            // 4. Efeitos visuais contínuos das Poções do Chão (Flutuar e Rodar)
+            // Animação das poções do chão e coleta
             activePotions.forEach((p, index) => {
-                p.mesh.rotation.y += 1.5 * delta;
-                p.mesh.position.y = (getTerrainHeight(p.x, p.z) + 0.5) + Math.sin(time * 3 + index) * 0.15;
-
-                // Teste de Colisão por proximidade física com o Player (Coleta)
-                let dist = playerGroup.position.distanceTo(p.mesh.position);
-                if(dist < 1.4) {
-                    if(p.type === 'luck') inventory.luckPotions++;
-                    if(p.type === 'speed') inventory.speedPotions++;
-                    
-                    addChat(`+1 Poção de ${p.type === 'luck' ? 'Sorte' : 'Velocidade'} coletada do chão!`, "#2ecc71");
-                    scene.remove(p.mesh);
-                    activePotions.splice(index, 1);
-                    updateUI();
+                p.mesh.rotation.y += 1.2 * delta;
+                p.mesh.position.y = (getTerrainHeight(p.x, p.z) + 0.5) + Math.sin(time * 3 + index) * 0.1;
+                if(playerGroup.position.distanceTo(p.mesh.position) < 1.3) {
+                    if(p.type === 'luck') inventory.luckPotions++; else inventory.speedPotions++;
+                    addChat(`+1 Poção de ${p.type === 'luck'?'Sorte':'Velocidade'} obtida!`, "#2ecc71");
+                    scene.remove(p.mesh); activePotions.splice(index, 1); updateUI();
                 }
             });
 
-            // 5. Animando rotações dos anéis da Aura Ativa
+            // Rotacionar efeitos visuais da Aura Ativa
             if(activeAuraMesh) {
-                activeAuraMesh.children[0].rotation.z += 0.8 * delta;
-                activeAuraMesh.children[1].rotation.x += 0.5 * delta;
+                activeAuraMesh.children.forEach((mesh, i) => {
+                    mesh.rotation.y += (0.5 + i * 0.3) * delta;
+                    mesh.rotation.z += (0.2) * delta;
+                });
             }
 
             renderer.render(scene, camera);
         }
 
-        // Redimensionamento de Tela responsivo
         window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
+            camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
 
-        // Inicialização
         updateUI();
         animate();
-
     </script>
 </body>
 </html>
