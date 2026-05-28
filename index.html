@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sol's RNG 3D - Edição Inventário & Roleta</title>
+    <title>Sol's RNG 3D - Luva de Sorte & Aura de Anjo</title>
     <style>
         body {
             margin: 0;
@@ -78,11 +78,11 @@
             cursor: not-allowed;
         }
 
-        /* PAINÉIS LATERAIS (ABAS) */
+        /* PAINÉIS LATERAIS */
         .side-panel {
             position: absolute;
             top: 20px;
-            width: 300px;
+            width: 310px;
             max-height: 85vh;
             background: rgba(10, 10, 10, 0.75);
             backdrop-filter: blur(12px);
@@ -95,7 +95,7 @@
             flex-direction: column;
             overflow-y: auto;
         }
-        #left-panel { left: 20px; top: 180px; } /* Abaixo do Status */
+        #left-panel { left: 20px; top: 180px; }
         #right-panel { right: 20px; }
 
         .panel-title {
@@ -138,6 +138,11 @@
             margin-top: 5px;
             transition: 0.2s;
         }
+        .craft-btn:disabled {
+            background: #444;
+            color: #888;
+            cursor: not-allowed;
+        }
 
         /* LISTA DE AURAS NO INVENTÁRIO */
         .aura-item {
@@ -164,6 +169,7 @@
             font-weight: bold;
         }
         .btn-equip { background: #2980b9; }
+        .btn-unequip { background: #e67e22; }
         .btn-delete { background: #c0392b; }
 
         /* SISTEMA VISUAL DA ROLETA */
@@ -216,12 +222,12 @@
             background: #1a1a1a;
         }
 
-        /* POPUP DE RECOMPENSA (ADICIONAR OU EXCLUIR) */
+        /* POPUP DE RECOMPENSA */
         #reward-popup {
             position: absolute;
             top: 50%;
             left: 50%;
-            transform: translate(-50%, -50%) scale(0.8);
+            transform: translate(-50%, -50%) scale(1);
             background: rgba(15, 15, 15, 0.95);
             border: 4px solid currentColor;
             border-radius: 20px;
@@ -232,10 +238,9 @@
             z-index: 30;
             box-shadow: 0 0 50px rgba(0,0,0,0.9);
             width: 360px;
-            transition: all 0.3s ease;
         }
-        #reward-title { font-size: 36px; font-weight: bold; margin-bottom: 10px; }
-        #reward-rarity { font-size: 20px; margin-bottom: 25px; color: #bdc3c7; }
+        #reward-title { font-size: 34px; font-weight: bold; margin-bottom: 10px; }
+        #reward-rarity { font-size: 18px; margin-bottom: 25px; color: #bdc3c7; }
         .popup-choice-btns { display: flex; justify-content: center; gap: 20px; }
         .popup-btn {
             padding: 12px 25px;
@@ -244,13 +249,11 @@
             border: none;
             border-radius: 8px;
             cursor: pointer;
-            transition: transform 0.2s;
         }
-        .popup-btn:hover { transform: scale(1.05); }
         #btn-keep-aura { background: #2ecc71; color: white; }
         #btn-discard-aura { background: #e74c3c; color: white; }
 
-        /* OUTROS ELEMENTOS */
+        /* SEÇÃO DO CHAT */
         #chat-feed {
             position: absolute;
             bottom: 20px;
@@ -284,6 +287,7 @@
             <div>Giros Totais: <span id="stat-rolls">0</span></div>
             <div>Multiplicador Sorte: <span id="stat-luck">1.0</span>x</div>
             <div>Velocidade de Giro: <span id="stat-speed">1.0</span>s</div>
+            <div style="margin-top:5px; color:#f1c40f; font-weight:bold;" id="glove-status-text">Luva: Não obtida</div>
         </div>
     </div>
 
@@ -293,21 +297,22 @@
     </div>
 
     <div id="reward-popup">
-        <div style="font-size: 14px; text-transform: uppercase; letter-spacing: 2px; color: #f1c40f;">Você Conseguiu!</div>
+        <div style="font-size: 13px; text-transform: uppercase; letter-spacing: 2px; color: #f1c40f;">Você Conseguiu!</div>
         <div id="reward-title">NOME DA AURA</div>
         <div id="reward-rarity">1 em 10</div>
         <div class="popup-choice-btns">
-            <button class="popup-btn" id="btn-keep-aura">EQUIPAR/COLECIONAR</button>
+            <button class="popup-btn" id="btn-keep-aura">COLECIONAR</button>
             <button class="popup-btn" id="btn-discard-aura">EXCLUIR</button>
         </div>
     </div>
 
+    <!-- INVENTÁRIO DE AURAS (ESQUERDA) -->
     <div class="side-panel" id="left-panel">
         <div class="panel-title">Minhas Auras</div>
-        <div id="aura-inventory-list" style="flex-grow: 1; overflow-y: auto;">
-            </div>
+        <div id="aura-inventory-list" style="flex-grow: 1; overflow-y: auto;"></div>
     </div>
 
+    <!-- INVENTÁRIO DE POÇÕES E CRAFTING (DIREITA) -->
     <div class="side-panel" id="right-panel">
         <div class="panel-title">Inventário de Itens</div>
         <div class="item-count">
@@ -324,10 +329,13 @@
         </div>
         <div class="item-count"><span>Auras 1/100 Guardadas:</span> <span id="inv-aura100">0</span></div>
         
-        <div class="panel-title" style="margin-top:15px;">Crafting Celestial</div>
-        <div style="font-size: 11px; color: #bdc3c7; margin-bottom: 8px; text-align: center;">
-            Requer: 50 Sorte, 20 Velocidade, 2 Auras (1/100)
+        <div class="panel-title" style="margin-top:10px;">Crafting Especial</div>
+        <div class="item-count" style="background:rgba(241, 196, 15, 0.15)">
+            <span>Luva de Sorte (100% Sorte):</span>
+            <button class="potion-use-btn" id="glove-toggle-btn" style="background:#8e44ad; display:none;" onclick="toggleGlove()">EQUIPAR</button>
+            <span id="glove-inventory-count" style="font-weight:bold;">0/1</span>
         </div>
+        <button class="craft-btn" id="craft-glove-btn" onclick="craftLuckyGlove()" style="margin-bottom:8px; background:linear-gradient(135deg, #9b59b6, #8e44ad);">CRAFTAR LUVA DE SORTE</button>
         <button class="craft-btn" onclick="craftCelestial()">CRAFTAR CELESTIAL</button>
     </div>
 
@@ -338,42 +346,52 @@
     <div id="chat-feed"></div>
 
     <script>
-        // --- CONFIGURAÇÃO EXPANDIDA DAS AURAS COM ESTILOS ÚNICOS ---
+        // --- CONFIGURAÇÃO DAS AURAS ---
         const AURAS = [
             { id: 0, name: "Comum", rarity: 10, color: "#ffffff", hex: 0xffffff, size: 1.2, type: "ring" },
             { id: 1, name: "Incomum", rarity: 100, color: "#2ecc71", hex: 0x2ecc71, size: 1.4, type: "ring" },
             { id: 2, name: "Raro", rarity: 1000, color: "#3498db", hex: 0x3498db, size: 1.7, type: "double-ring" },
             { id: 3, name: "Épico", rarity: 10000, color: "#9b59b6", hex: 0x9b59b6, size: 2.0, type: "double-ring" },
             { id: 4, name: "Lendário", rarity: 100000, color: "#f1c40f", hex: 0xf1c40f, size: 2.4, type: "sphere" },
-            { id: 5, name: "Mítico", rarity: 1000000, color: "#e74c3c", hex: 0xe74c3c, size: 2.8, type: "sphere" },
+            { id: 5, name: "Mítico (Anjo)", rarity: 1000000, color: "#ff9ff3", hex: 0xff9ff3, size: 3.0, type: "angel" },
             { id: 6, name: "Divino", rarity: 10000000, color: "#1abc9c", hex: 0x1abc9c, size: 3.3, type: "star" },
             { id: 7, name: "Celestial", rarity: 100000000, color: "#00ffff", hex: 0x00ffff, size: 4.0, type: "star" },
             { id: 8, name: "Singularidade", rarity: 1000000000, color: "#ff00ff", hex: 0xff00ff, size: 5.0, type: "cosmic" },
             { id: 9, name: "Infinito", rarity: 10000000000, color: "#ff3333", hex: 0xff3333, size: 6.5, type: "cosmic" }
         ];
 
-        let playerStats = { rolls: 0, luckBuff: 1.0, speedBuff: 1.0, celestialActive: false };
+        let playerStats = { rolls: 0, luckBuff: 1.0, speedBuff: 1.0, celestialActive: false, hasGlove: false, gloveEquipped: false };
         let inventory = { luckPotions: 0, speedPotions: 0, celestialPotions: 0, auras100: 0 };
-        let savedAuras = []; // Lista de auras guardadas no inventário do jogador
-        let equippedAuraId = null; 
+        let savedAuras = []; 
+        let equippedAuraInstanceId = null; 
         let isRolling = false;
-        let pendingAura = null; // Guardando a aura sorteada enquanto escolhe
+        let pendingAura = null;
 
-        // Tecla H (Atalho Cheat)
+        // ATALHOS DE TECLADO (H e J)
         window.addEventListener('keydown', (e) => { 
-            if(e.key.toLowerCase() === 'h') {
+            let key = e.key.toLowerCase();
+            if(key === 'h') {
                 inventory.celestialPotions++;
-                addChat("Cheat Ativado: +1 Poção Celestial adicionada!", "#f1c40f");
+                addChat("Atalho H: +1 Poção Celestial adicionada!", "#f1c40f");
                 updateUI();
+            }
+            if(key === 'j') {
+                if(!playerStats.hasGlove) {
+                    playerStats.hasGlove = true;
+                    addChat("Atalho J: Luva de Sorte adicionada ao inventário!", "#9b59b6");
+                    updateUI();
+                } else {
+                    addChat("Você já possui a Luva de Sorte no inventário!", "#bdc3c7");
+                }
             }
         });
 
-        // --- CONTROLES DE MOVIMENTO WASD ---
+        // MOVIMENTAÇÃO WASD
         let keys = { w: false, a: false, s: false, d: false };
         window.addEventListener('keydown', (e) => { let k = e.key.toLowerCase(); if(k in keys) keys[k] = true; });
         window.addEventListener('keyup', (e) => { let k = e.key.toLowerCase(); if(k in keys) keys[k] = false; });
 
-        // --- CONFIGURAÇÃO DO CENÁRIO GRAPHICO THREE.JS ---
+        // --- APARATO GRÁFICO THREE.JS ---
         const container = document.getElementById('canvas-container');
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0xa0b0ff);
@@ -390,21 +408,16 @@
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
         controls.maxPolarAngle = Math.PI / 2 - 0.05;
-        controls.minDistance = 6;
-        controls.maxDistance = 22;
+        controls.minDistance = 6; controls.maxDistance = 22;
 
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
         scene.add(ambientLight);
         const sunLight = new THREE.DirectionalLight(0xfffaed, 0.8);
         sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = 2048;
-        sunLight.shadow.mapSize.height = 2048;
-        let d = 40;
-        sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
-        sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+        let d = 40; sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d; sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
         scene.add(sunLight);
 
-        // Terreno Ondulado Complexo
+        // TERRENO COM ELEVAÇÕES
         const floorGeo = new THREE.PlaneGeometry(140, 140, 64, 64);
         floorGeo.rotateX(-Math.PI / 2);
         const pos = floorGeo.attributes.position;
@@ -416,10 +429,8 @@
             pos.setY(i, height);
         }
         floorGeo.computeVertexNormals();
-        const floorMat = new THREE.MeshStandardMaterial({ color: 0x27ae60, roughness: 0.9, flatShading: true });
-        const floor = new THREE.Mesh(floorGeo, floorMat);
-        floor.receiveShadow = true;
-        scene.add(floor);
+        const floor = new THREE.Mesh(floorGeo, new THREE.MeshStandardMaterial({ color: 0x27ae60, roughness: 0.9, flatShading: true }));
+        floor.receiveShadow = true; scene.add(floor);
 
         function getTerrainHeight(x, z) {
             let dist = Math.sqrt(x*x + z*z);
@@ -428,26 +439,24 @@
             return height;
         }
 
-        // Elementos de Cenário
+        // ELEMENTOS DO CENÁRIO
         for(let i=0; i<40; i++){
-            let angle = Math.random() * Math.PI * 2;
-            let radius = 12 + Math.random() * 25;
+            let angle = Math.random() * Math.PI * 2; let radius = 12 + Math.random() * 25;
             let x = Math.cos(angle) * radius; let z = Math.sin(angle) * radius;
             const group = new THREE.Group();
-            if(Math.random() > 0.3) { // Árvore
+            if(Math.random() > 0.3) {
                 const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 3, 5), new THREE.MeshStandardMaterial({color: 0x5c4033}));
                 trunk.position.y = 1.5; trunk.castShadow = true; group.add(trunk);
                 const leaves = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 1), new THREE.MeshStandardMaterial({color: 0x2ecc71, flatShading:true}));
                 leaves.position.y = 3.3; leaves.castShadow = true; group.add(leaves);
-            } else { // Arbusto
+            } else {
                 const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6, 1), new THREE.MeshStandardMaterial({color: 0x1abc9c, flatShading:true}));
                 bush.position.y = 0.3; bush.castShadow = true; group.add(bush);
             }
-            group.position.set(x, getTerrainHeight(x, z), z);
-            scene.add(group);
+            group.position.set(x, getTerrainHeight(x, z), z); scene.add(group);
         }
 
-        // --- AVATAR ESTILO ROBLOX ---
+        // --- AVATAR ROBLOX ---
         const playerGroup = new THREE.Group();
         scene.add(playerGroup);
         const pMat = new THREE.MeshStandardMaterial({ color: 0x3498db });
@@ -457,39 +466,69 @@
         const torso = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.6), pMat); torso.position.y = 1.4; torso.castShadow = true; playerGroup.add(torso);
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), skinMat); head.position.y = 2.4; head.castShadow = true; playerGroup.add(head);
         const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), skinMat); leftArm.position.set(-0.8, 1.4, 0); leftArm.castShadow = true; playerGroup.add(leftArm);
-        const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), skinMat); rightArm.position.set(0.8, 1.4, 0); rightArm.castShadow = true; playerGroup.add(rightArm);
+        
+        // Braço direito (Mão onde a luva se acoplará)
+        const rightArmGroup = new THREE.Group();
+        rightArmGroup.position.set(0.8, 1.4, 0);
+        const rightArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 0.4), skinMat);
+        rightArmMesh.castShadow = true;
+        rightArmGroup.add(rightArmMesh);
+        playerGroup.add(rightArmGroup);
+
         const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), pantsMat); leftLeg.position.set(-0.35, 0.5, 0); leftLeg.castShadow = true; playerGroup.add(leftLeg);
         const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), pantsMat); rightLeg.position.set(0.35, 0.5, 0); rightLeg.castShadow = true; playerGroup.add(rightLeg);
 
-        // --- SPAWN E CONTROLE DE POÇÕES DO CHÃO ---
+        // Objeto 3D da Luva de Sorte
+        let gloveMesh = null;
+        function createGlove3D() {
+            if(gloveMesh) return;
+            gloveMesh = new THREE.Group();
+            
+            // Revestimento roxo em volta da mão do boneco
+            const baseGlove = new THREE.Mesh(
+                new THREE.BoxGeometry(0.46, 0.5, 0.46),
+                new THREE.MeshStandardMaterial({ color: 0x9b59b6, emissive: 0x8e44ad, emissiveIntensity: 0.3 })
+            );
+            baseGlove.position.y = -0.4; // Posicionado na parte inferior do braço (mão)
+            gloveMesh.add(baseGlove);
+
+            // Gema de Sorte brilhante dourada incrustada na luva
+            const gem = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(0.12, 0),
+                new THREE.MeshStandardMaterial({ color: 0xf1c40f, emissive: 0xf39c12, emissiveIntensity: 1.5 })
+            );
+            gem.position.set(0, -0.4, 0.24);
+            gloveMesh.add(gem);
+        }
+
+        // POÇÕES DO CHÃO
         let activePotions = [];
         function spawnPotion(type) {
             let angle = Math.random() * Math.PI * 2; let radius = Math.random() * 25;
             let x = Math.cos(angle) * radius; let z = Math.sin(angle) * radius;
             let y = getTerrainHeight(x, z) + 0.5;
             let color = type === 'luck' ? 0x2ecc71 : 0xe74c3c;
-
-            const potGroup = new THREE.Group();
-            potGroup.position.set(x, y, z);
+            const potGroup = new THREE.Group(); potGroup.position.set(x, y, z);
             const flask = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.6, 6), new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.4, transparent:true, opacity:0.9}));
-            flask.castShadow = true; potGroup.add(flask);
-            scene.add(potGroup);
+            flask.castShadow = true; potGroup.add(flask); scene.add(potGroup);
             activePotions.push({ mesh: potGroup, type: type, x: x, z: z });
         }
         setInterval(() => spawnPotion('luck'), 60000);
         setInterval(() => spawnPotion('speed'), 60000);
-        spawnPotion('luck'); spawnPotion('speed'); // Iniciais
+        spawnPotion('luck'); spawnPotion('speed');
 
-        // --- SISTEMA DA ROLETA VISUAL ---
+        // --- SISTEMA DE GIRO E FILTRAGEM DE AURAS ---
         function startRollProcess() {
             if(isRolling) return;
             isRolling = true;
             document.getElementById('roll-btn').disabled = true;
             playerStats.rolls++;
 
-            // Executa o cálculo probabilístico da Aura premiada
-            let currentLuck = playerStats.luckBuff * (playerStats.celestialActive ? 125000 : 1);
-            let rolledAura = AURAS[0]; // Padrão Comum
+            // Modificador de sorte total: Sorte base + Luva (+100% de Sorte = dobra o valor base)
+            let gloveMultiplier = playerStats.gloveEquipped ? 2.0 : 1.0;
+            let currentLuck = playerStats.luckBuff * gloveMultiplier * (playerStats.celestialActive ? 125000 : 1);
+            
+            let rolledAura = AURAS[0];
             let rollValue = Math.random();
 
             for(let i = AURAS.length - 1; i >= 0; i--) {
@@ -499,16 +538,20 @@
 
             if(playerStats.celestialActive) { playerStats.celestialActive = false; }
 
-            // Cria os blocos visuais da roleta na UI
-            const track = document.getElementById('roulette-track');
-            track.innerHTML = '';
-            track.style.transition = 'none';
-            track.style.transform = 'translateX(0px)';
+            // FILTRAGEM DA LUVA: Se estiver equipada, o jogador só consegue coletar Épicas(3), Lendárias(4) e Míticas(5)
+            if(playerStats.gloveEquipped) {
+                if(rolledAura.id !== 3 && rolledAura.id !== 4 && rolledAura.id !== 5) {
+                    // Força um re-roll forçado filtrando apenas as três requisitadas
+                    let pool = [AURAS[3], AURAS[4], AURAS[5]];
+                    rolledAura = pool[Math.floor(Math.random() * pool.length)];
+                    addChat("[Luva] Filtro Ativo: Sorteando apenas Épicas, Lendárias ou Míticas!", "#9b59b6");
+                }
+            }
 
-            // Gera 40 itens falsos randômicos + o item vencedor na posição 35
-            let totalSlots = 40;
-            let winningIndex = 35;
-            let slotWidth = 120;
+            // Construir trilha da roleta
+            const track = document.getElementById('roulette-track');
+            track.innerHTML = ''; track.style.transition = 'none'; track.style.transform = 'translateX(0px)';
+            let totalSlots = 40; let winningIndex = 35; let slotWidth = 120;
 
             for(let i=0; i<totalSlots; i++) {
                 let currentSlotAura = (i === winningIndex) ? rolledAura : AURAS[Math.floor(Math.random() * 4)];
@@ -521,16 +564,12 @@
             }
 
             document.getElementById('roulette-container').style.display = 'block';
-
-            // Forçar reflow para aplicar animação CSS
             setTimeout(() => {
                 track.style.transition = 'transform 3.5s cubic-bezier(0.1, 0.8, 0.1, 1)';
-                // Deslocamento centralizando a linha vermelha do meio
                 let targetOffset = -(winningIndex * slotWidth) + (500/2) - (slotWidth/2);
                 track.style.transform = `translateX(${targetOffset}px)`;
             }, 50);
 
-            // Quando a roleta parar de rodar
             setTimeout(() => {
                 document.getElementById('roulette-container').style.display = 'none';
                 pendingAura = rolledAura;
@@ -538,21 +577,19 @@
             }, 3600);
         }
 
-        // POPUP DE RECOMPENSA CONTROLE
         function showRewardPopup(aura) {
             const popup = document.getElementById('reward-popup');
             document.getElementById('reward-title').innerText = aura.name.toUpperCase();
             document.getElementById('reward-title').style.color = aura.color;
-            document.getElementById('reward-rarity').innerText = `Raridade Real: 1 em ${aura.rarity.toLocaleString()}`;
-            popup.style.color = aura.color;
-            popup.style.display = 'block';
+            document.getElementById('reward-rarity').innerText = `Raridade: 1 em ${aura.rarity.toLocaleString()}`;
+            popup.style.color = aura.color; popup.style.display = 'block';
         }
 
         document.getElementById('btn-keep-aura').onclick = () => {
             if(pendingAura) {
                 savedAuras.push({...pendingAura, instanceId: Date.now() + Math.random()});
                 if(pendingAura.rarity === 100) inventory.auras100++;
-                addChat(`[Inventário] Adicionado: ${pendingAura.name}`, pendingAura.color);
+                addChat(`[Inventário] Coletado: ${pendingAura.name}`, pendingAura.color);
                 pendingAura = null;
             }
             document.getElementById('reward-popup').style.display = 'none';
@@ -560,39 +597,47 @@
         };
 
         document.getElementById('btn-discard-aura').onclick = () => {
-            if(pendingAura) {
-                addChat(`[Excluído] Você descartou a aura ${pendingAura.name}.`, "#bdc3c7");
-                pendingAura = null;
-            }
+            if(pendingAura) { addChat(`[Descartado] Aura ${pendingAura.name} excluída.`, "#bdc3c7"); pendingAura = null; }
             document.getElementById('reward-popup').style.display = 'none';
             finalizeRollAction();
         };
 
         function finalizeRollAction() {
             let cooldown = 1000 / playerStats.speedBuff;
-            setTimeout(() => {
-                isRolling = false;
-                document.getElementById('roll-btn').disabled = false;
-            }, cooldown);
+            setTimeout(() => { isRolling = false; document.getElementById('roll-btn').disabled = false; }, cooldown);
             updateUI();
         }
 
-        // --- SISTEMA E ATUALIZAÇÃO VISUAL DE AURAS 3D EQUIPADAS ---
+        // --- SISTEMA DE EQUIPAR / DESEQUIPAR AURAS ---
         let activeAuraMesh = null;
-        function equipAura(instanceId) {
-            let target = savedAuras.find(a => a.instanceId === instanceId);
-            if(target) {
-                equippedAuraId = instanceId;
-                document.getElementById('aura-display').innerText = `AURA ATIVA: ${target.name}`;
-                document.getElementById('aura-display').style.color = target.color;
-                createAuraGraphics(target);
+        function handleAuraAction(instanceId) {
+            if (equippedAuraInstanceId === instanceId) {
+                // Se já estiver equipada, a ação vira desequipar
+                unequipActiveAura();
+            } else {
+                // Equipar nova aura
+                let target = savedAuras.find(a => a.instanceId === instanceId);
+                if(target) {
+                    equippedAuraInstanceId = instanceId;
+                    document.getElementById('aura-display').innerText = `AURA ATIVA: ${target.name}`;
+                    document.getElementById('aura-display').style.color = target.color;
+                    createAuraGraphics(target);
+                }
             }
+            updateUI();
         }
 
+        function unequipActiveAura() {
+            if(activeAuraMesh) { scene.remove(activeAuraMesh); activeAuraMesh = null; }
+            document.getElementById('aura-display').innerText = "AURA ATIVA: Nenhuma";
+            document.getElementById('aura-display').style.color = "#fff";
+            equippedAuraInstanceId = null;
+        }
+
+        // CONSTRUÇÃO E EFEITO DAS AURAS NO PLAYER (INCLUINDO NOVA AURA MÍTICA ANJO)
         function createAuraGraphics(aura) {
             if(activeAuraMesh) scene.remove(activeAuraMesh);
             activeAuraMesh = new THREE.Group();
-
             const mat = new THREE.MeshStandardMaterial({ color: aura.hex, emissive: aura.hex, emissiveIntensity: 1.2, wireframe: true });
 
             if(aura.type === "ring" || aura.type === "double-ring") {
@@ -603,58 +648,87 @@
                     r2.rotation.y = Math.PI/4; activeAuraMesh.add(r2);
                 }
             } else if(aura.type === "sphere") {
-                let sph = new THREE.Mesh(new THREE.SphereGeometry(aura.size, 8, 8), mat);
-                activeAuraMesh.add(sph);
-            } else if(aura.type === "star" || aura.type === "cosmic") {
-                let box1 = new THREE.Mesh(new THREE.BoxGeometry(aura.size, aura.size, aura.size), mat);
-                activeAuraMesh.add(box1);
-                let box2 = new THREE.Mesh(new THREE.BoxGeometry(aura.size*0.7, aura.size*0.7, aura.size*0.7), mat);
-                box2.rotation.set(Math.PI/4, Math.PI/4, 0); activeAuraMesh.add(box2);
+                let sph = new THREE.Mesh(new THREE.SphereGeometry(aura.size, 8, 8), mat); activeAuraMesh.add(sph);
+            } else if(aura.type === "angel") {
+                // AURA MÍTICA: Asas de Anjo estilizadas de neon e auréola vibrante superior
+                const wingMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xff9ff3, emissiveIntensity: 1.8, side: THREE.DoubleSide });
+                
+                // Asa Esquerda
+                const leftWing = new THREE.Mesh(new THREE.ConeGeometry(0.4, 2.2, 4), wingMat);
+                leftWing.position.set(-0.8, 0.5, -0.5); leftWing.rotation.set(0, 0, Math.PI / 4);
+                activeAuraMesh.add(leftWing);
+
+                // Asa Direita
+                const rightWing = new THREE.Mesh(new THREE.ConeGeometry(0.4, 2.2, 4), wingMat);
+                rightWing.position.set(0.8, 0.5, -0.5); rightWing.rotation.set(0, 0, -Math.PI / 4);
+                activeAuraMesh.add(rightWing);
+
+                // Auréola Superior brilhante sobre a cabeça
+                const halo = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 4, 16), new THREE.MeshStandardMaterial({ color: 0xf1c40f, emissive: 0xf1c40f, emissiveIntensity: 2 }));
+                halo.position.y = 1.4; halo.rotation.x = Math.PI / 2;
+                activeAuraMesh.add(halo);
+
+            } else {
+                let box1 = new THREE.Mesh(new THREE.BoxGeometry(aura.size, aura.size, aura.size), mat); activeAuraMesh.add(box1);
             }
             
-            activeAuraMesh.position.y = 1.3;
-            playerGroup.add(activeAuraMesh);
+            activeAuraMesh.position.y = 1.3; playerGroup.add(activeAuraMesh);
         }
 
         function deleteAuraFromInventory(instanceId) {
-            if(equippedAuraId === instanceId) {
-                if(activeAuraMesh) { scene.remove(activeAuraMesh); activeAuraMesh = null; }
-                document.getElementById('aura-display').innerText = "AURA ATIVA: Nenhuma";
-                document.getElementById('aura-display').style.color = "#fff";
-                equippedAuraId = null;
-            }
+            if(equippedAuraInstanceId === instanceId) { unequipActiveAura(); }
             savedAuras = savedAuras.filter(a => a.instanceId !== instanceId);
             updateUI();
         }
 
-        // --- SISTEMAS DE ITENS, EVENTOS E CRAFTING ---
-        function usePotion(type) {
-            if(type === 'luck' && inventory.luckPotions > 0) {
-                inventory.luckPotions--; playerStats.luckBuff += 0.5;
-                addChat("+50% Sorte Permanente Aplicada!", "#2ecc71");
-            } else if(type === 'speed' && inventory.speedPotions > 0) {
-                inventory.speedPotions--; playerStats.speedBuff += 0.25;
-                addChat("+25% Velocidade de Giro Permanente Aplicada!", "#e74c3c");
-            } else if(type === 'celestial' && inventory.celestialPotions > 0 && !playerStats.celestialActive) {
-                inventory.celestialPotions--; playerStats.celestialActive = true;
-                addChat("Poder Celestial Ativo! Próximo Giro terá +125.000 Sorte!", "#00ffff");
+        // --- SISTEMA DE LUVA (CRAFTING / TOGGLE) ---
+        function craftLuckyGlove() {
+            if(playerStats.hasGlove) { alert("Você já possui a Luva de Sorte!"); return; }
+            if(inventory.luckPotions >= 50 && inventory.speedPotions >= 50) {
+                inventory.luckPotions -= 50;
+                inventory.speedPotions -= 50;
+                playerStats.hasGlove = true;
+                addChat("Luva de Sorte Confeccionada com Sucesso!", "#9b59b6");
+                updateUI();
+            } else { alert("Recursos Insuficientes! Requer 50 Poções de Sorte e 50 Poções de Velocidade."); }
+        }
+
+        function toggleGlove() {
+            if(!playerStats.hasGlove) return;
+            playerStats.gloveEquipped = !playerStats.gloveEquipped;
+            
+            if(playerStats.gloveEquipped) {
+                createGlove3D();
+                rightArmGroup.add(gloveMesh); // Coloca a luva física na mão direita
+                addChat("Luva de Sorte Equipada! (+100% Sorte e Filtro Ativo)", "#9b59b6");
+            } else {
+                if(gloveMesh) { rightArmGroup.remove(gloveMesh); gloveMesh = null; }
+                addChat("Luva de Sorte Desequipada.", "#bdc3c7");
             }
+            updateUI();
+        }
+
+        // POÇÕES E CRAFTING CELESTIAL
+        function usePotion(type) {
+            if(type === 'luck' && inventory.luckPotions > 0) { inventory.luckPotions--; playerStats.luckBuff += 0.5; addChat("+50% Sorte Base Adicionada!", "#2ecc71"); }
+            else if(type === 'speed' && inventory.speedPotions > 0) { inventory.speedPotions--; playerStats.speedBuff += 0.25; addChat("+25% Velocidade Concedida!", "#e74c3c"); }
+            else if(type === 'celestial' && inventory.celestialPotions > 0 && !playerStats.celestialActive) { inventory.celestialPotions--; playerStats.celestialActive = true; addChat("Poder Celestial Ativado! Sorte Expandida no Próximo Giro!", "#00ffff"); }
             updateUI();
         }
 
         function craftCelestial() {
             if(inventory.luckPotions >= 50 && inventory.speedPotions >= 20 && inventory.auras100 >= 2) {
-                inventory.luckPotions -= 50; inventory.speedPotions -= 20; inventory.auras100 -= 2;
-                inventory.celestialPotions++;
-                addChat("Sucesso: 1x Poção Celestial Confeccionada!", "#00ffff");
-                updateUI();
-            } else { alert("Recursos Insuficientes para o Crafting!"); }
+                inventory.luckPotions -= 50; inventory.speedPotions -= 20; inventory.auras100 -= 2; inventory.celestialPotions++;
+                addChat("Sucesso: Poção Celestial Confeccionada!", "#00ffff"); updateUI();
+            } else { alert("Recursos insuficientes para Poção Celestial!"); }
         }
 
-        // --- ATUALIZAÇÃO DA INTERFACE DE USUÁRIO (UI) ---
+        // --- ATUALIZAÇÃO DA UI ---
         function updateUI() {
             document.getElementById('stat-rolls').innerText = playerStats.rolls;
-            document.getElementById('stat-luck').innerText = (playerStats.luckBuff * (playerStats.celestialActive ? 125000 : 1)).toFixed(1);
+            
+            let gloveMultiplier = playerStats.gloveEquipped ? 2.0 : 1.0;
+            document.getElementById('stat-luck').innerText = (playerStats.luckBuff * gloveMultiplier * (playerStats.celestialActive ? 125000 : 1)).toFixed(1);
             document.getElementById('stat-speed').innerText = (1.0 / playerStats.speedBuff).toFixed(2);
             
             document.getElementById('inv-luck').innerText = inventory.luckPotions;
@@ -662,7 +736,22 @@
             document.getElementById('inv-celestial').innerText = inventory.celestialPotions;
             document.getElementById('inv-aura100').innerText = inventory.auras100;
 
-            // Renderizar Lista do Inventário de Auras
+            // Interface da Luva
+            if(playerStats.hasGlove) {
+                document.getElementById('glove-inventory-count').innerText = "1/1";
+                document.getElementById('glove-toggle-btn').style.display = "inline-block";
+                document.getElementById('glove-toggle-btn').innerText = playerStats.gloveEquipped ? "DESEQUIPAR" : "EQUIPAR";
+                document.getElementById('glove-toggle-btn').style.background = playerStats.gloveEquipped ? "#e67e22" : "#2980b9";
+                document.getElementById('glove-status-text').innerText = playerStats.gloveEquipped ? "Luva: Equipada (+100% Sorte)" : "Luva: Desequipada";
+                document.getElementById('craft-glove-btn').disabled = true;
+            } else {
+                document.getElementById('glove-inventory-count').innerText = "0/1";
+                document.getElementById('glove-toggle-btn').style.display = "none";
+                document.getElementById('glove-status-text').innerText = "Luva: Não obtida";
+                document.getElementById('craft-glove-btn').disabled = false;
+            }
+
+            // Lista do Inventário de Auras
             const listContainer = document.getElementById('aura-inventory-list');
             listContainer.innerHTML = '';
             
@@ -670,10 +759,15 @@
                 const row = document.createElement('div');
                 row.className = 'aura-item';
                 row.style.borderLeftColor = aura.color;
+                
+                let isCurrent = (equippedAuraInstanceId === aura.instanceId);
+                let actionText = isCurrent ? "Desequipar" : "Equipar";
+                let btnClass = isCurrent ? "btn-unequip" : "btn-equip";
+
                 row.innerHTML = `
                     <div style="color:${aura.color}">${aura.name}</div>
                     <div class="aura-item-buttons">
-                        <button class="aura-btn btn-equip" onclick="equipAura(${aura.instanceId})">Equipar</button>
+                        <button class="aura-btn ${btnClass}" onclick="handleAuraAction(${aura.instanceId})">${actionText}</button>
                         <button class="aura-btn btn-delete" onclick="deleteAuraFromInventory(${aura.instanceId})">Excluir</button>
                     </div>
                 `;
@@ -687,25 +781,23 @@
             feed.appendChild(line); if(feed.childNodes.length > 5) feed.removeChild(feed.childNodes[0]);
         }
 
-        // --- LOOP PRINCIPAL DE RENDERIZAÇÃO ANIMADA ---
+        // --- LOOP DE ANIMAÇÃO PRINCIPAL ---
         const clock = new THREE.Clock();
         function animate() {
             requestAnimationFrame(animate);
-            const delta = clock.getDelta();
-            const time = clock.getElapsedTime();
+            const delta = clock.getDelta(); const time = clock.getElapsedTime();
 
-            // Ciclo Dia/Noite 10 min total (5min cada)
+            // Ciclo Dia/Noite
             let cycleTime = time % 600;
             if(cycleTime < 300) {
-                scene.background.setHSL(0.6, 0.8, 0.5 + Math.sin(time*0.01)*0.1);
-                scene.fog.color.setHSL(0.6, 0.8, 0.5 + Math.sin(time*0.01)*0.1);
+                scene.background.setHSL(0.6, 0.8, 0.5 + Math.sin(time*0.01)*0.1); scene.fog.color.setHSL(0.6, 0.8, 0.5 + Math.sin(time*0.01)*0.1);
                 sunLight.intensity = 0.8; ambientLight.intensity = 0.4;
             } else {
                 scene.background.setHSL(0.7, 0.9, 0.05); scene.fog.color.setHSL(0.7, 0.9, 0.05);
                 sunLight.intensity = 0.05; ambientLight.intensity = 0.15;
             }
 
-            // Movimento Física WASD do Jogador
+            // Movimento WASD
             let moveSpeed = 6.0; let mX = 0; let mZ = 0;
             if (keys.w) mZ -= 1; if (keys.s) mZ += 1; if (keys.a) mX -= 1; if (keys.d) mX += 1;
 
@@ -717,16 +809,17 @@
                 playerGroup.rotation.y = Math.atan2(moveDir.x, moveDir.z);
 
                 leftLeg.rotation.x = Math.sin(time * 10) * 0.5; rightLeg.rotation.x = -Math.sin(time * 10) * 0.5;
-                leftArm.rotation.x = -Math.sin(time * 10) * 0.5; rightArm.rotation.x = Math.sin(time * 10) * 0.5;
+                leftArm.rotation.x = -Math.sin(time * 10) * 0.5;
+                rightArmGroup.rotation.x = Math.sin(time * 10) * 0.5; // Balança o braço direito com a luva junto
             } else {
-                leftLeg.rotation.x = leftArm.rotation.x = rightLeg.rotation.x = rightArm.rotation.x = 0;
+                leftLeg.rotation.x = leftArm.rotation.x = rightLeg.rotation.x = rightArmGroup.rotation.x = 0;
             }
             playerGroup.position.y = getTerrainHeight(playerGroup.position.x, playerGroup.position.z);
 
             controls.target.copy(playerGroup.position).add(new THREE.Vector3(0, 1.4, 0));
             controls.update();
 
-            // Animação das poções do chão e coleta
+            // Rotação e coleta das poções
             activePotions.forEach((p, index) => {
                 p.mesh.rotation.y += 1.2 * delta;
                 p.mesh.position.y = (getTerrainHeight(p.x, p.z) + 0.5) + Math.sin(time * 3 + index) * 0.1;
@@ -740,8 +833,11 @@
             // Rotacionar efeitos visuais da Aura Ativa
             if(activeAuraMesh) {
                 activeAuraMesh.children.forEach((mesh, i) => {
-                    mesh.rotation.y += (0.5 + i * 0.3) * delta;
-                    mesh.rotation.z += (0.2) * delta;
+                    if (mesh.geometry.type === "TorusGeometry") {
+                        mesh.rotation.z += 1.0 * delta; // Rotação da auréola
+                    } else {
+                        mesh.rotation.y += (0.4 + i * 0.2) * delta;
+                    }
                 });
             }
 
